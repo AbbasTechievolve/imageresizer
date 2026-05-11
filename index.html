@@ -1,0 +1,518 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mini Photoshop Product Editor</title>
+
+<!-- Fabric.js -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/fabric.js/5.3.0/fabric.min.js"></script>
+
+<style>
+
+*{
+  margin:0;
+  padding:0;
+  box-sizing:border-box;
+  font-family:Arial, sans-serif;
+}
+
+body{
+  background:#f3f3f3;
+  padding:20px;
+}
+
+.container{
+  max-width:1500px;
+  margin:auto;
+  background:#fff;
+  border-radius:18px;
+  padding:20px;
+  box-shadow:0 4px 20px rgba(0,0,0,0.08);
+}
+
+h1{
+  text-align:center;
+  margin-bottom:20px;
+  font-size:34px;
+}
+
+.main-grid{
+  display:grid;
+  grid-template-columns:320px 1fr;
+  gap:20px;
+}
+
+.sidebar{
+  background:#fafafa;
+  border:1px solid #ddd;
+  border-radius:14px;
+  padding:20px;
+  max-height:90vh;
+  overflow:auto;
+}
+
+.tool-section{
+  margin-bottom:20px;
+}
+
+.tool-section h3{
+  margin-bottom:12px;
+  font-size:18px;
+}
+
+.tool-section input,
+.tool-section select,
+.tool-section button{
+  width:100%;
+  padding:12px;
+  margin-bottom:10px;
+  border-radius:10px;
+  border:1px solid #ccc;
+}
+
+.tool-section button{
+  background:#000;
+  color:#fff;
+  font-weight:700;
+  border:none;
+  cursor:pointer;
+}
+
+.tool-section button:hover{
+  opacity:0.85;
+}
+
+.canvas-wrapper{
+  background:#fafafa;
+  border:1px solid #ddd;
+  border-radius:14px;
+  padding:20px;
+  overflow:auto;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+}
+
+canvas{
+  border:1px solid #ccc;
+}
+
+@media(max-width:900px){
+
+  .main-grid{
+    grid-template-columns:1fr;
+  }
+
+}
+
+</style>
+</head>
+<body>
+
+<div class="container">
+
+<h1>Mini Photoshop Product Editor</h1>
+
+<div class="main-grid">
+
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+
+    <!-- Upload -->
+    <div class="tool-section">
+      <h3>Upload</h3>
+
+      <input type="file" id="uploadImage" accept="image/*">
+      <input type="file" id="uploadBg" accept="image/*">
+
+      <button onclick="removeBackground()">Remove White Background</button>
+    </div>
+
+    <!-- Resize -->
+    <div class="tool-section">
+      <h3>Canvas Resize</h3>
+
+      <input type="number" id="canvasWidth" value="1000" placeholder="Width">
+      <input type="number" id="canvasHeight" value="1000" placeholder="Height">
+
+      <button onclick="resizeCanvas()">Resize Canvas</button>
+    </div>
+
+    <!-- Background -->
+    <div class="tool-section">
+      <h3>Background</h3>
+
+      <input type="color" id="bgColor" value="#ffffff">
+
+      <button onclick="applyBackgroundColor()">Apply Background Color</button>
+
+      <button onclick="clearBackground()">Transparent Background</button>
+    </div>
+
+    <!-- Product -->
+    <div class="tool-section">
+      <h3>Product Tools</h3>
+
+      <button onclick="centerObject()">Center Product</button>
+      <button onclick="addShadow()">Add Shadow</button>
+      <button onclick="duplicateObject()">Duplicate Object</button>
+      <button onclick="deleteObject()">Delete Selected</button>
+    </div>
+
+    <!-- Presets -->
+    <div class="tool-section">
+      <h3>Social Presets</h3>
+
+      <button onclick="setPreset(1000,1000)">Shopify Square</button>
+      <button onclick="setPreset(1080,1080)">Instagram</button>
+      <button onclick="setPreset(1920,1080)">YouTube</button>
+      <button onclick="setPreset(1080,1920)">Story/Reel</button>
+    </div>
+
+    <!-- Export -->
+    <div class="tool-section">
+      <h3>Export</h3>
+
+      <button onclick="downloadPNG()">Download PNG</button>
+      <button onclick="downloadJPG()">Download JPG</button>
+    </div>
+
+  </div>
+
+  <!-- CANVAS -->
+  <div class="canvas-wrapper">
+
+    <canvas id="editorCanvas" width="1000" height="1000"></canvas>
+
+  </div>
+
+</div>
+
+</div>
+
+<script>
+
+const canvas = new fabric.Canvas('editorCanvas', {
+  preserveObjectStacking:true
+});
+
+canvas.backgroundColor = '#ffffff';
+canvas.renderAll();
+
+/* =============================
+   UPLOAD PRODUCT IMAGE
+============================= */
+
+document.getElementById('uploadImage').addEventListener('change', function(e){
+
+  const file = e.target.files[0];
+
+  if(!file) return;
+
+  const reader = new FileReader();
+
+  reader.onload = function(f){
+
+    fabric.Image.fromURL(f.target.result, function(img){
+
+      img.set({
+        left:canvas.width / 2,
+        top:canvas.height / 2,
+        originX:'center',
+        originY:'center',
+        cornerColor:'#00aaff',
+        transparentCorners:false
+      });
+
+      const maxSize = 700;
+
+      if(img.width > img.height){
+
+        img.scaleToWidth(maxSize);
+
+      }else{
+
+        img.scaleToHeight(maxSize);
+
+      }
+
+      canvas.add(img);
+      canvas.setActiveObject(img);
+      canvas.renderAll();
+
+    });
+
+  }
+
+  reader.readAsDataURL(file);
+
+});
+
+/* =============================
+   BACKGROUND IMAGE
+============================= */
+
+document.getElementById('uploadBg').addEventListener('change', function(e){
+
+  const file = e.target.files[0];
+
+  if(!file) return;
+
+  const reader = new FileReader();
+
+  reader.onload = function(f){
+
+    fabric.Image.fromURL(f.target.result, function(img){
+
+      canvas.setBackgroundImage(img, canvas.renderAll.bind(canvas), {
+        scaleX: canvas.width / img.width,
+        scaleY: canvas.height / img.height
+      });
+
+    });
+
+  }
+
+  reader.readAsDataURL(file);
+
+});
+
+/* =============================
+   BACKGROUND COLOR
+============================= */
+
+function applyBackgroundColor(){
+
+  const color = document.getElementById('bgColor').value;
+
+  canvas.setBackgroundColor(color, canvas.renderAll.bind(canvas));
+
+}
+
+function clearBackground(){
+
+  canvas.backgroundColor = null;
+  canvas.backgroundImage = null;
+
+  canvas.renderAll();
+
+}
+
+/* =============================
+   REMOVE WHITE BACKGROUND
+============================= */
+
+function removeBackground(){
+
+  const activeObject = canvas.getActiveObject();
+
+  if(!activeObject || activeObject.type !== 'image'){
+    alert('Select image first');
+    return;
+  }
+
+  const imgElement = activeObject.getElement();
+
+  const tempCanvas = document.createElement('canvas');
+  const tempCtx = tempCanvas.getContext('2d');
+
+  tempCanvas.width = imgElement.width;
+  tempCanvas.height = imgElement.height;
+
+  tempCtx.drawImage(imgElement,0,0);
+
+  const imageData = tempCtx.getImageData(0,0,tempCanvas.width,tempCanvas.height);
+  const data = imageData.data;
+
+  for(let i=0;i<data.length;i+=4){
+
+    const r = data[i];
+    const g = data[i+1];
+    const b = data[i+2];
+
+    if(r > 240 && g > 240 && b > 240){
+
+      data[i+3] = 0;
+
+    }
+
+  }
+
+  tempCtx.putImageData(imageData,0,0);
+
+  fabric.Image.fromURL(tempCanvas.toDataURL(), function(newImg){
+
+    newImg.set({
+      left:activeObject.left,
+      top:activeObject.top,
+      scaleX:activeObject.scaleX,
+      scaleY:activeObject.scaleY,
+      angle:activeObject.angle,
+      originX:activeObject.originX,
+      originY:activeObject.originY
+    });
+
+    canvas.remove(activeObject);
+    canvas.add(newImg);
+    canvas.setActiveObject(newImg);
+
+    canvas.renderAll();
+
+  });
+
+}
+
+/* =============================
+   CENTER OBJECT
+============================= */
+
+function centerObject(){
+
+  const obj = canvas.getActiveObject();
+
+  if(!obj) return;
+
+  obj.set({
+    left:canvas.width / 2,
+    top:canvas.height / 2,
+    originX:'center',
+    originY:'center'
+  });
+
+  canvas.renderAll();
+
+}
+
+/* =============================
+   SHADOW
+============================= */
+
+function addShadow(){
+
+  const obj = canvas.getActiveObject();
+
+  if(!obj) return;
+
+  obj.setShadow({
+    color:'rgba(0,0,0,0.3)',
+    blur:20,
+    offsetX:0,
+    offsetY:10
+  });
+
+  canvas.renderAll();
+
+}
+
+/* =============================
+   DUPLICATE
+============================= */
+
+function duplicateObject(){
+
+  const obj = canvas.getActiveObject();
+
+  if(!obj) return;
+
+  obj.clone(function(cloned){
+
+    cloned.set({
+      left:obj.left + 30,
+      top:obj.top + 30
+    });
+
+    canvas.add(cloned);
+    canvas.setActiveObject(cloned);
+
+    canvas.renderAll();
+
+  });
+
+}
+
+/* =============================
+   DELETE
+============================= */
+
+function deleteObject(){
+
+  const obj = canvas.getActiveObject();
+
+  if(!obj) return;
+
+  canvas.remove(obj);
+
+}
+
+/* =============================
+   RESIZE CANVAS
+============================= */
+
+function resizeCanvas(){
+
+  const width = parseInt(document.getElementById('canvasWidth').value);
+  const height = parseInt(document.getElementById('canvasHeight').value);
+
+  canvas.setWidth(width);
+  canvas.setHeight(height);
+
+  canvas.renderAll();
+
+}
+
+function setPreset(w,h){
+
+  document.getElementById('canvasWidth').value = w;
+  document.getElementById('canvasHeight').value = h;
+
+  resizeCanvas();
+
+}
+
+/* =============================
+   DOWNLOAD
+============================= */
+
+function downloadPNG(){
+
+  const link = document.createElement('a');
+
+  link.download = 'product-image.png';
+  link.href = canvas.toDataURL({format:'png'});
+
+  link.click();
+
+}
+
+function downloadJPG(){
+
+  const link = document.createElement('a');
+
+  link.download = 'product-image.jpg';
+  link.href = canvas.toDataURL({format:'jpeg', quality:1});
+
+  link.click();
+
+}
+
+/* =============================
+   KEYBOARD DELETE
+============================= */
+
+window.addEventListener('keydown', function(e){
+
+  if(e.key === 'Delete'){
+
+    deleteObject();
+
+  }
+
+});
+
+</script>
+
+</body>
+</html>
+
